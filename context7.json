@@ -1,0 +1,49 @@
+{
+    "$schema": "https://context7.com/schema/context7.json",
+    "projectTitle": "iTop BR Lifecycle Management",
+    "description": "An iTop CMDB extension for hardware and operating system lifecycle management. It adds milestones to models and OS versions, shows dates on linked devices and provides audits for past and upcoming support deadlines on production devices.",
+    "folders": [
+        "docs"
+    ],
+    "excludeFolders": [
+        ".github",
+        ".tmp",
+        ".vscode",
+        "br-lifecycle",
+        "scripts",
+        "tests",
+        "build",
+        "dist",
+        "generated",
+        "node_modules",
+        "internal",
+        "archive",
+        "benchmarks"
+    ],
+    "excludeFiles": [
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "changelog.md",
+        "CHANGELOG.mdx",
+        "changelog.mdx",
+        "NEWS.md",
+        "LICENSE",
+        "LICENSE.md",
+        "license.md",
+        "CODE_OF_CONDUCT.md",
+        "code_of_conduct.md",
+        "CONTRIBUTING.md"
+    ],
+    "rules": [
+        "Use iTop 3.3 as the reference for br-lifecycle 3.3.0. Require itop-config-mgmt >= 3.3.0. Each declared optional module must be absent or >= 3.3.0.",
+        "Maintain hardware dates on Model. Use native Model.end_of_support for service life and extension Model.eol for end of life.",
+        "Maintain OS dates on OSVersion. Use native OSVersion.end_of_support for mainstream support, OSVersion.eol for extended support and OSVersion.eoesu for extended security updates.",
+        "Use Model.eosl and OSVersion.eomss only for legacy migration. Setup copies populated dates into empty native targets on upgrade from before 3.3.0. Later edits do not sync.",
+        "Read PhysicalDevice.model_end_of_support and model_eol through model_id. Reuse inherited fields on physical subclasses. VirtualMachine has no such hardware link.",
+        "Read os_end_of_support, os_eol and os_eoesu through osversion_id on Server, PC and VirtualMachine. Check installed classes and read rights before building device lists.",
+        "Treat missing dates as unknown. Check contracts separately for extended support and security updates. A passed milestone alone does not establish a vulnerability.",
+        "Use iTop OQL with class names and attribute codes. Use ISNULL for missing dates and = 0 for unset external keys. Group OR conditions under shared production and link filters.",
+        "Fresh setup can create 9 hardware rules and 13 per available OS device class when audits exist. Any passed milestone can trigger 00 - Outdated, including mainstream support alone.",
+        "Before upgrading from pre-3.3.0, rename customized 00 - Outdated and EoSL or EoMSS rules in their lifecycle categories to preserve custom OQL. Setup can replace queries by exact name."
+    ]
+}
