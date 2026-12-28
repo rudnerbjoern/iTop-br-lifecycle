@@ -1,136 +1,54 @@
-# iTop-br-lifecycle
+# iTop BR Lifecycle Management
 
-Copyright (c) 2023-2026 BjÃƒÆ’Ã‚Â¶rn Rudner
-[![License](https://img.shields.io/github/license/rudnerbjoern/iTop-br-lifecycle)](https://github.com/rudnerbjoern/iTop-br-lifecycle/blob/main/LICENSE)
+Use `br-lifecycle` 3.3.0 to record hardware and operating system deadlines
+once and find the devices affected by each date in iTop 3.3.
 
-## What?
+## Start with one production server
 
-Life Cycle Management of Devices, Brands, OS, etc.
+1. [Install the extension](docs/installation.md) and select **Datamodel: Lifecycle Management**.
+2. On the server's `Model`, set **End of support** and **End Of Life** from
+   the hardware policy. Open **Physical devices** to check the assignment.
+3. On its `OSVersion`, use **End of support** for mainstream support,
+   **End of Life** for extended support and **End of Extended Security Update**
+   for the ESU deadline. Leave unknown dates blank. Check **Devices using
+   this OS version**.
+4. Open the server's date section. Verify each date against its source.
+   Review the hardware and OS audits separately. An expired mainstream
+   date alone can flag a server even during extended support.
 
-## Upgrading integrations to 3.3.0
+**Upgrading to 3.3.0?** [Review the migration checklist](docs/upgrade-and-migration.md)
+before setup. It covers the two deprecated fields, one-time copies and
+custom audit queries that setup may overwrite.
 
-Two attributes are deprecated and scheduled for removal from the iTop data
-model in a later release. Update saved OQL queries, exports, imports and API
-clients to use the native fields.
+## Guides for iTop 3.3
 
-| Deprecated attribute | Use from 3.3.0 | Meaning |
-| --- | --- | --- |
-| `Model.eosl` | `Model.end_of_support` | End of model support |
-| `OSVersion.eomss` | `OSVersion.end_of_support` | End of mainstream OS support |
+| Task | Guide |
+| --- | --- |
+| Select modules and diagnose setup | [Installation and compatibility](docs/installation.md) |
+| Define milestones and support coverage | [Lifecycle terminology](docs/lifecycle-terminology.md) |
+| Trace fields, filters and inheritance | [Architecture and data model](docs/data-model.md) |
+| Maintain dates and investigate missing devices | [Hardware, operating systems and linked devices](docs/device-relationships.md) |
+| Interpret production findings | [Audit categories and rule matrix](docs/audit-rules.md) · [Date boundaries](docs/date-windows.md) |
+| Query the CMDB | [OQL cookbook](docs/oql-examples.md) |
+| Plan replacements and upgrades | [Worked inventory and reporting metrics](docs/practical-examples.md) |
+| Adapt data flows | [Upgrade and integration examples](docs/upgrade-and-migration.md) |
+| Extend another device class | [Extension development](docs/extension-development.md) |
 
-Setup migrates these dates once during the upgrade. Later writes to a legacy
-field do not update the native date. Continue to use `OSVersion.eol` for the
-end of extended support and `OSVersion.eoesu` for the end of security updates.
+## Version selection
 
-## How?
+Use the branch in this table for your installation. Follow the versioned
+links directly. References to `main` in older guides can point to the
+3.3 model even when the guide covers an earlier iTop release.
 
-### Class: OS Version
-
-The OS version form, default search and summary show three milestones in order:
-
-* End of mainstream support (the native `end_of_support` field)
-* End of extended support / End of Life (`eol`)
-* End of Extended Security Updates (`eoesu`)
-
-The date section on each linked server, PC and virtual machine displays all
-three dates in the same order. Edit them on the OS version; the device forms
-read the dates through their existing OS version link.
-
-Open **Devices using this OS version** on a saved OS version to see its servers,
-virtual machines and PCs in one list. The list includes devices linked to this
-version regardless of their support dates. It shows device types available in
-your installation that you have permission to read.
-
-#### Upgrading OS version dates
-
-On upgrade from a version before 3.3.0, setup copies a populated `OSVersion.eomss`
-to an empty `OSVersion.end_of_support`. If both contain dates, setup keeps the
-native date and logs the OS version ID and both values, even if they are equal.
-The legacy `eomss` attribute retains its data and is hidden from the form.
-Maintain extended support (`eol`) and extended security updates (`eoesu`)
-separately. Each may depend on additional coverage. When the mainstream date
-is unknown, setup leaves an empty native date empty.
-
-In each of the server, virtual machine and PC OS lifecycle audit categories,
-setup updates **00 - Outdated** and the four **EoMSS** rules by exact name.
-The four EoMSS rules use the native date; the combined rule checks all three
-milestones. Renaming a rule before upgrading preserves its custom OQL.
-A matching rule keeps its ID, owner and other settings when its query is updated.
-
-### Class: Model
-
-Edit **End of Life** on the model, directly below iTop's **End of support**.
-Physical devices that display their model's support date show the model's
-end-of-life date immediately below it. Both device fields read from the linked model.
-
-Open the model's **Physical devices** tab to see all devices linked to that
-model, even when its support date is empty. iTop 3.3 provides this list for
-all installed subclasses of `PhysicalDevice` through their `model_id` field.
-
-For models and OS versions, the default results list shows **End of support**
-as its lifecycle date. You can add the other lifecycle dates as columns in
-your list settings or use them as search criteria.
-
-#### Upgrading model lifecycle dates
-
-When iTop setup upgrades an installed version of `br-lifecycle` older than
-3.3.0, the installer copies each populated `Model.eosl` into an empty
-`Model.end_of_support`. If both dates are set, even to the same value, setup
-keeps the native date, logs the model ID and both dates in the setup log, and
-continues. Models without a legacy date need no migration.
-
-The legacy `eosl` attribute retains its stored values and is hidden from the
-model forms. Use `end_of_support` for subsequent edits. In the
-**Physical Device Lifecycle** audit category, setup updates the OQL of
-**00 - Outdated** and the four **EoSL** rules (outdated, in 30 days, this year,
-next year) in place when their names still match. This also replaces custom
-OQL saved under those names. To keep a custom query, rename its rule before
-the upgrade. Other rule settings, including the owner, are preserved.
-
-The four EoSL rules now check `Model.end_of_support`. The combined rule
-reports devices whose model has passed either `eol` or `end_of_support`.
-
-### Audit rules
-
-Setup creates lifecycle audits for the device classes installed in iTop:
-
-* Physical Devices
-  * EoL/EoSL passed
-  * EoL/EoSL within 30 days
-  * EoL/EoSL this year
-  * EoL/EoSL next year
-* Servers
-  * EoMSS/EoL/EoESU passed
-  * EoMSS/EoL/EoESU within 30 days
-  * EoMSS/EoL/EoESU this year
-  * EoMSS/EoL/EoESU next year
-* Virtual Machines
-  * EoMSS/EoL/EoESU passed
-  * EoMSS/EoL/EoESU within 30 days
-  * EoMSS/EoL/EoESU this year
-  * EoMSS/EoL/EoESU next year
-* PCs
-  * EoMSS/EoL/EoESU passed
-  * EoMSS/EoL/EoESU within 30 days
-  * EoMSS/EoL/EoESU this year
-  * EoMSS/EoL/EoESU next year
-
-#### Screenshot Audit Rules
-
-![Lifecycle AuditRules](Screenshots/Lifecycle_AuditRules.png)
-
-## iTop Compatibility
-
-Extension version 3.3.0 requires iTop 3.3.0 or later.
-
-| iTop version | Extension branch |
+| iTop line | Source |
 | --- | --- |
 | 3.3.x | [main](https://github.com/rudnerbjoern/iTop-br-lifecycle/tree/main) |
 | 3.2.x | [itop/3.2](https://github.com/rudnerbjoern/iTop-br-lifecycle/tree/itop/3.2) |
-| 2.7 and 3.1 | [itop/2.7](https://github.com/rudnerbjoern/iTop-br-lifecycle/tree/itop/2.7) |
+| 2.7 (from 2.7.5) and 3.1 | [itop/2.7](https://github.com/rudnerbjoern/iTop-br-lifecycle/tree/itop/2.7) |
 
-## Translations
+## License and translations
 
-Special thanks to [Konstantin Nikulin](https://github.com/apollo2k4) for providing the Russian translation.
+Copyright (c) 2023-2026 Björn Rudner. See the [license](LICENSE).
 
-## Attribution
+The module ships English, German and Russian dictionaries. Thanks to
+[Konstantin Nikulin](https://github.com/apollo2k4) for the Russian translation.
